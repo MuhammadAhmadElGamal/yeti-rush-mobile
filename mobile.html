@@ -51,16 +51,17 @@ const normal=(x,z)=>V(-(base(x+.2,z)-base(x-.2,z))/.4,1,-(H(x,z+.2)-H(x,z))/.2).
 // scene
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const S=new T.Scene(),C=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,2000);
-S.fog=new T.Fog(0xd9a9b0,60,300);
-onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
-S.add(new T.HemisphereLight(0x9bb5ff,0x8a6a80,.45));
-const sun=new T.DirectionalLight(0xffb974,1.05),sunOff=V(-35,28,-30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:140});sun.shadow.bias=-.001;S.add(sun,sun.target);
+S.fog=new T.Fog(0xcfe6ff,110,420);
+const lens=()=>C.fov=innerWidth<innerHeight?78:65;lens();C.updateProjectionMatrix();
+onresize=()=>{C.aspect=innerWidth/innerHeight;lens();C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)};
+S.add(new T.HemisphereLight(0xdcecff,0xa9b4d0,.8));
+const sun=new T.DirectionalLight(0xfff1dc,1),sunOff=V(-35,28,-30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:140});sun.shadow.bias=-.001;S.add(sun,sun.target);
 const sky=new T.Mesh(new T.SphereGeometry(900,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{s:{value:V(-.45,.12,-.88).normalize()}},
 vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-fragmentShader:'uniform vec3 s;varying vec3 d;void main(){vec3 n=normalize(d);float h=n.y+.25;vec3 c=mix(vec3(1.,.68,.48),vec3(.85,.55,.67),smoothstep(0.,.3,h));c=mix(c,vec3(.2,.29,.55),smoothstep(.25,.8,h));float a=max(dot(n,s),0.);c+=vec3(1.,.7,.35)*(pow(a,900.)*2.+pow(a,12.)*.35);gl_FragColor=vec4(c,1.);}'}));
+fragmentShader:'uniform vec3 s;varying vec3 d;void main(){vec3 n=normalize(d);float h=n.y+.25;vec3 c=mix(vec3(.86,.94,1.),vec3(.62,.82,1.),smoothstep(0.,.3,h));c=mix(c,vec3(.27,.55,.94),smoothstep(.25,.8,h));float a=max(dot(n,s),0.);c+=vec3(1.,.7,.35)*(pow(a,900.)*2.+pow(a,12.)*.35);gl_FragColor=vec4(c,1.);}'}));
 S.add(sky);
 const peaks=new T.Group();S.add(peaks);
-[[700,0x8c78a8,190],[560,0x6d638f,130],[430,0x4d5078,80]].forEach(([r,c,h],k)=>{const g=new T.CylinderGeometry(r,r,1,160,1,true),p=g.attributes.position;
+[[700,0xb4cbee,190],[560,0x92afdc,130],[430,0x7392c6,80]].forEach(([r,c,h],k)=>{const g=new T.CylinderGeometry(r,r,1,160,1,true),p=g.attributes.position;
  for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i));p.setY(i,p.getY(i)>0?h*(.35+.3*Math.abs(Math.sin(a*7+k*2))+.2*Math.abs(Math.sin(a*19+k))+.06*Math.sin(a*53))-110:-500)}
  peaks.add(new T.Mesh(g,new T.MeshBasicMaterial({color:c,fog:false,side:T.BackSide})))});
 // procedural tileable PBR maps
@@ -98,7 +99,7 @@ const treeG=merge(parts),treeM=std({vertexColors:true,side:T.DoubleSide},barkMap
 const rg=new T.IcosahedronGeometry(1,4),rp=rg.attributes.position,q=V();
 for(let i=0;i<rp.count;i++){q.fromBufferAttribute(rp,i);q.multiplyScalar(.7+.45*vn(q.x*2+9,q.y*2+q.z*1.7+9,64)+.18*vn(q.x*5+20,q.z*5+q.y*4+20,64));rp.setXYZ(i,q.x,q.y*.8,q.z)}
 rg.computeVertexNormals();
-const rockG=merge([[rg,(y,i)=>y>.42?0xeef2ff:0x77708a]]),rockM=std({vertexColors:true},rockMaps);
+const rockG=merge([[rg,(y,i)=>y>.42?0xeef2ff:0x77708a]]),rockM=std({vertexColors:true,color:0x77708c},rockMaps);
 const railM=std({color:0xff5d73,metalness:.85,roughness:.35,envMapIntensity:1},snowMaps),steel=std({color:0x9aa4bd,metalness:1,roughness:.3,envMapIntensity:1});
 const kickM=(()=>{const c=document.createElement('canvas');c.width=256;c.height=512;const g=c.getContext('2d');g.fillStyle='#1f4fd1';g.fillRect(0,0,256,512);g.strokeStyle='#ffd23f';g.lineWidth=34;for(let y=130;y<500;y+=105){g.beginPath();g.moveTo(45,y+55);g.lineTo(128,y);g.lineTo(211,y+55);g.stroke()}g.fillStyle='#ff3b3b';g.fillRect(0,0,256,48);g.fillStyle='#fff';g.fillRect(0,48,256,14);g.fillRect(0,0,16,512);g.fillRect(240,0,16,512);const t=new T.CanvasTexture(c);t.anisotropy=8;return std({map:t,roughness:.7})})();
 const oWood=std({color:0x9a5a34,side:T.DoubleSide},barkMaps);
@@ -108,18 +109,18 @@ const box=keep(new T.BoxGeometry(1,1,1)),ball=keep(new T.SphereGeometry(1,24,16)
 const envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(50,32,16),sky.material));S.environment=new T.PMREMGenerator(R).fromScene(envS).texture;
 function mesh(g,m,par,x=0,y=0,z=0,sx=1,sy=sx,sz=sx){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;par.add(o);return o}
 const cells=new Map();
-const zSnow=std({color:0xdfe8f8}),zWood=std({color:0x8a5a32}),zCoal=std({color:0x1c1a22}),zCarrot=std({color:0xf5821f});
+const zSnow=std({color:0xc4d8ff}),zWood=std({color:0xd8431c,emissive:0x3a0c00}),zScarf=std({color:0xe01b3c,emissive:0x40000c}),zCoal=std({color:0x1c1a22}),zCarrot=std({color:0xf5821f});
 function oRows(i,g,obs,f){if(i<1)return;for(let n=0;n<5;n++){const r=m=>rnd(i*131+n*17+m+5000),z=-i*CELL-6-n*12,lanes=[-10,-5,0,5,10],count=Math.min(3,1+Math.floor(r(1)*2+i/8));
  for(let k=0;k<count;k++){const x=lanes.splice(Math.floor(r(2+k)*lanes.length),1)[0]+(r(6+k)-.5),y=base(x,z),kind=Math.floor(r(10+k)*5);
   if(f&&(Math.abs(x-f.kx)<7&&z<f.kz+8&&z>f.kz-f.len-20||f.rail&&Math.abs(x-f.rail.x)<4&&z<f.rail.z0+8&&z>f.rail.z1-4))continue;
   const add=(dx,rad,h)=>obs.push({x:x+dx,z,r:rad,h});
-  if(kind==0){for(const[h,w]of[[.6,.75],[1.6,.55],[2.35,.38]])mesh(ball,zSnow,g,x,y+h,z,w);mesh(box,zCarrot,g,x,y+2.35,z+.5,.1,.1,.4);for(const e of[-.14,.14])mesh(ball,zCoal,g,x+e,y+2.47,z+.34,.06);mesh(box,zCoal,g,x,y+2.85,z,.5,.4,.5);add(0,.7,2.6)}
+  if(kind==0){for(const[h,w]of[[.6,.75],[1.6,.55],[2.35,.38]])mesh(ball,zSnow,g,x,y+h,z,w);mesh(box,zScarf,g,x,y+2.02,z,.95,.22,.95);mesh(box,zCarrot,g,x,y+2.35,z+.5,.1,.1,.4);for(const e of[-.14,.14])mesh(ball,zCoal,g,x+e,y+2.47,z+.34,.06);mesh(box,zCoal,g,x,y+2.85,z,.5,.4,.5);add(0,.7,2.6)}
   else if(kind==1){mesh(rockG,rockM,g,x,y+.2,z,1).rotation.y=r(14)*6;add(0,.9,.9)}
   else if(kind==2){mesh(box,zWood,g,x,y+.4,z,3.2,.7,.7);for(const e of[-1.62,1.62])mesh(box,zSnow,g,x+e,y+.4,z,.08,.5,.5);mesh(box,zSnow,g,x,y+.78,z,3,.08,.55);for(const d of[-1.1,0,1.1])add(d,.45,.8)}
   else if(kind==3){for(const d of[-1.5,0,1.5])mesh(box,zWood,g,x+d,y+.5,z,.18,1.1,.18);for(const h of[.45,.85])mesh(box,zWood,g,x,y+h,z,3.3,.18,.1);for(const d of[-1.2,-.4,.4,1.2])add(d,.3,1)}
   else{const q=2+r(18+k)*1.5;mesh(treeG,treeM,g,x,y-.1,z,q);add(0,q*.2,q*1.4)}}}}
 function sideRows(i,g,obs){if(i<1)return;for(let n=0;n<5;n++)for(const e of[-1,1]){const r=m=>rnd(i*173+n*19+(e>0?7:0)+m+9000),x=e*(13+r(1)*14),z=-i*CELL-12-n*12+r(2)*5,y=base(x,z),k=r(3);
- if(k<.3){for(const[h,w]of[[.6,.75],[1.6,.55],[2.35,.38]])mesh(ball,zSnow,g,x,y+h,z,w);mesh(box,zCarrot,g,x,y+2.35,z+.5,.1,.1,.4);for(const d of[-.14,.14])mesh(ball,zCoal,g,x+d,y+2.47,z+.34,.06);obs.push({x,z,r:.7,h:2.6})}
+ if(k<.3){for(const[h,w]of[[.6,.75],[1.6,.55],[2.35,.38]])mesh(ball,zSnow,g,x,y+h,z,w);mesh(box,zScarf,g,x,y+2.02,z,.95,.22,.95);mesh(box,zCarrot,g,x,y+2.35,z+.5,.1,.1,.4);for(const d of[-.14,.14])mesh(ball,zCoal,g,x+d,y+2.47,z+.34,.06);obs.push({x,z,r:.7,h:2.6})}
  else if(k<.55){mesh(rockG,rockM,g,x,y+.2,z,1).rotation.y=r(4)*6;obs.push({x,z,r:.9,h:.9})}
  else{const q=2+r(5)*1.5;mesh(treeG,treeM,g,x,y-.1,z,q);obs.push({x,z,r:q*.2,h:q*1.4})}}}
 const coinG=keep(new T.CylinderGeometry(.55,.55,.14,24).rotateX(PI/2)),coinM=std({color:0xffc21a,emissive:0x8a5a00,roughness:.35,metalness:.5});
@@ -368,10 +369,10 @@ void main(){vec3 c=texture2D(tD,u).rgb;vec4 v=inv*vec4(u*2.-1.,texture2D(tZ,u).x
  float st=min(len,130.)/20.,j=h(vec3(u*900.,0.)),a=0.;
  for(int i=0;i<20;i++){vec3 p=o+d*st*(float(i)+j);float up=p.y-(.3*p.z+4.*sin(p.z*.012));a+=exp(-max(up,0.)/5.)*smoothstep(.3,.75,n(p*.07+vec3(t*.12,0.,t*.05)))*st*smoothstep(8.,35.,st*float(i));}
  float fog=1.-exp(-a*.014),s=pow(max(dot(d,sd),0.),6.);
- c=mix(c,mix(vec3(.66,.66,.82),vec3(1.,.74,.5),s),fog*.85);
+ c=mix(c,mix(vec3(.82,.9,1.),vec3(1.,.95,.85),s),fog*.25);
  c=(c-.5)*1.1+.5;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.12);
  c*=mix(vec3(.93,.98,1.1),vec3(1.07,1.,.92),smoothstep(.2,.85,l));
- c*=1.-.35*pow(length(u-.5)*1.3,3.);gl_FragColor=vec4(c,1.);}`});
+ c*=1.-.12*pow(length(u-.5)*1.3,3.);gl_FragColor=vec4(c,1.);}`});
 const postS=new T.Scene(),postC=new T.Camera();postS.add(new T.Mesh(new T.PlaneGeometry(2,2),fogM));
 function fit(){const r=1;rt.setSize(Math.round(innerWidth*r),Math.round(innerHeight*r))}fit();addEventListener('resize',fit);
 function drawFog(ms){flakeM.uniforms.t.value=fogM.uniforms.t.value=ms/1000;R.setRenderTarget(rt);R.render(S,C);R.setRenderTarget(null);R.render(postS,postC)}
