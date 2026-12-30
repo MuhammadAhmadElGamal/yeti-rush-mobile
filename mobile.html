@@ -110,19 +110,29 @@ const envS=new T.Scene();envS.add(new T.Mesh(new T.SphereGeometry(50,32,16),sky.
 function mesh(g,m,par,x=0,y=0,z=0,sx=1,sy=sx,sz=sx){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;par.add(o);return o}
 const cells=new Map();
 const zSnow=std({color:0xc4d8ff}),zWood=std({color:0xd8431c,emissive:0x3a0c00}),zScarf=std({color:0xe01b3c,emissive:0x40000c}),zCoal=std({color:0x1c1a22}),zCarrot=std({color:0xf5821f});
+// bigger obstacles, each with a red warning patch on the snow
+const warnG=keep(new T.CircleGeometry(1,28).rotateX(-PI/2)),warnM=new T.MeshBasicMaterial({color:0xe8102e,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+function grow(g,n0,obs,o0,x,y,z,tall){if(obs.length==o0)return;const kw=1.45,kh=tall?1.45:1.2,base0=V(x,y,z);
+ for(const m of g.children.slice(n0)){m.position.sub(base0);m.position.x*=kw;m.position.y*=kh;m.position.z*=kw;m.position.add(base0);m.scale.x*=kw;m.scale.y*=kh;m.scale.z*=kw}
+ let lo=1e9,hi=-1e9,d=0;for(const o of obs.slice(o0)){o.x=x+(o.x-x)*kw;o.r*=kw;o.h*=tall?kh:1.1;lo=Math.min(lo,o.x-o.r);hi=Math.max(hi,o.x+o.r);d=Math.max(d,o.r)}
+ const cx=(lo+hi)/2,w=mesh(warnG,warnM,g,cx,H(cx,z)+.08,z);w.scale.set((hi-lo)/2+.5,1,d+.7);w.quaternion.setFromUnitVectors(V(0,1,0),normal(cx,z));w.castShadow=w.receiveShadow=false}
 function oRows(i,g,obs,f){if(i<1)return;for(let n=0;n<5;n++){const r=m=>rnd(i*131+n*17+m+5000),z=-i*CELL-6-n*12,lanes=[-10,-5,0,5,10],count=Math.min(3,1+Math.floor(r(1)*2+i/8));
  for(let k=0;k<count;k++){const x=lanes.splice(Math.floor(r(2+k)*lanes.length),1)[0]+(r(6+k)-.5),y=base(x,z),kind=Math.floor(r(10+k)*5);
   if(f&&(Math.abs(x-f.kx)<7&&z<f.kz+8&&z>f.kz-f.len-20||f.rail&&Math.abs(x-f.rail.x)<4&&z<f.rail.z0+8&&z>f.rail.z1-4))continue;
   const add=(dx,rad,h)=>obs.push({x:x+dx,z,r:rad,h});
+  const n0=g.children.length,o0=obs.length;
   if(kind==0){for(const[h,w]of[[.6,.75],[1.6,.55],[2.35,.38]])mesh(ball,zSnow,g,x,y+h,z,w);mesh(box,zScarf,g,x,y+2.02,z,.95,.22,.95);mesh(box,zCarrot,g,x,y+2.35,z+.5,.1,.1,.4);for(const e of[-.14,.14])mesh(ball,zCoal,g,x+e,y+2.47,z+.34,.06);mesh(box,zCoal,g,x,y+2.85,z,.5,.4,.5);add(0,.7,2.6)}
   else if(kind==1){mesh(rockG,rockM,g,x,y+.2,z,1).rotation.y=r(14)*6;add(0,.9,.9)}
   else if(kind==2){mesh(box,zWood,g,x,y+.4,z,3.2,.7,.7);for(const e of[-1.62,1.62])mesh(box,zSnow,g,x+e,y+.4,z,.08,.5,.5);mesh(box,zSnow,g,x,y+.78,z,3,.08,.55);for(const d of[-1.1,0,1.1])add(d,.45,.8)}
   else if(kind==3){for(const d of[-1.5,0,1.5])mesh(box,zWood,g,x+d,y+.5,z,.18,1.1,.18);for(const h of[.45,.85])mesh(box,zWood,g,x,y+h,z,3.3,.18,.1);for(const d of[-1.2,-.4,.4,1.2])add(d,.3,1)}
-  else{const q=2+r(18+k)*1.5;mesh(treeG,treeM,g,x,y-.1,z,q);add(0,q*.2,q*1.4)}}}}
+  else{const q=2+r(18+k)*1.5;mesh(treeG,treeM,g,x,y-.1,z,q);add(0,q*.2,q*1.4)}
+  grow(g,n0,obs,o0,x,y,z,kind==0||kind==4)}}}
 function sideRows(i,g,obs){if(i<1)return;for(let n=0;n<5;n++)for(const e of[-1,1]){const r=m=>rnd(i*173+n*19+(e>0?7:0)+m+9000),x=e*(13+r(1)*14),z=-i*CELL-12-n*12+r(2)*5,y=base(x,z),k=r(3);
+ const n0=g.children.length,o0=obs.length;
  if(k<.3){for(const[h,w]of[[.6,.75],[1.6,.55],[2.35,.38]])mesh(ball,zSnow,g,x,y+h,z,w);mesh(box,zScarf,g,x,y+2.02,z,.95,.22,.95);mesh(box,zCarrot,g,x,y+2.35,z+.5,.1,.1,.4);for(const d of[-.14,.14])mesh(ball,zCoal,g,x+d,y+2.47,z+.34,.06);obs.push({x,z,r:.7,h:2.6})}
  else if(k<.55){mesh(rockG,rockM,g,x,y+.2,z,1).rotation.y=r(4)*6;obs.push({x,z,r:.9,h:.9})}
- else{const q=2+r(5)*1.5;mesh(treeG,treeM,g,x,y-.1,z,q);obs.push({x,z,r:q*.2,h:q*1.4})}}}
+ else{const q=2+r(5)*1.5;mesh(treeG,treeM,g,x,y-.1,z,q);obs.push({x,z,r:q*.2,h:q*1.4})}
+ grow(g,n0,obs,o0,x,y,z,k<.3||k>=.55)}}
 const coinG=keep(new T.CylinderGeometry(.55,.55,.14,24).rotateX(PI/2)),coinM=std({color:0xffc21a,emissive:0x8a5a00,roughness:.35,metalness:.5});
 // the ramp or rail within px/pz of a spot, as {x, half width, front edge}
 function onFeature(x,z,px,pz){const n=Math.floor(-z/CELL);for(const i of[n-1,n,n+1]){const f=feat(i);if(!f)continue;
@@ -410,10 +420,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  const op=s.inv>0?.15+.85*Math.abs(Math.cos(s.inv*PI*3)):1;body.traverse(m=>{if(m.material)for(const q of[].concat(m.material)){q.transparent=op<1;q.opacity=op}});
  body.scale.y=1-.16*cl(crouch-.25,0,1)-.06*grab;
  const hv=V(s.v.x,0,s.v.z);if(hv.length()>2&&s.crash<=0)dir.lerp(hv.normalize(),1-Math.exp(-3*dt)).normalize();
- camP.copy(s.p).addScaledVector(dir,-6.5);camP.y=Math.max(s.p.y+2.8,H(camP.x,camP.z)+1.6);
+ camP.copy(s.p).addScaledVector(dir,-6.5);camP.y=Math.max(s.p.y+(C.aspect<1?4.4:2.8),H(camP.x,camP.z)+1.6);
  C.position.lerp(camP,1-Math.exp(-10*dt));C.lookAt(s.p.x+dir.x*7,s.p.y-.4,s.p.z+dir.z*7);
  if(!calm){C.position.y+=(Math.random()-.5)*shake*.5;C.rotation.z+=(Math.random()-.5)*shake*.06}shake*=Math.exp(-6*dt);
- C.fov+=(62+Math.min(30,sp*.8)-C.fov)*e;C.updateProjectionMatrix();
+ C.fov+=(62+(C.aspect<1?14:0)+Math.min(24,sp*.8)-C.fov)*e;C.updateProjectionMatrix();
  sky.position.copy(C.position);peaks.position.copy(C.position);sun.position.copy(s.p).add(sunOff);sun.target.position.copy(s.p);
  $('spd').textContent=Math.round(sp*3.6);$('tm').textContent=Math.floor(dist);$('pb').textContent='Best '+Math.max(best,Math.floor(dist));$('cb').textContent=combo>1?'Combo ×'+combo:'';sound();drawFog(now)}
 requestAnimationFrame(frame);
